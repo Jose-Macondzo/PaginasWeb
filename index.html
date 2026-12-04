@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SMILE-TB · Relatório de Completude CRF</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#0d2240;--navy-mid:#1a3a5c;--teal:#1D9E75;--teal-dk:#0f6e53;--teal-light:#e1f5ee;--coral:#D85A30;--coral-light:#fbe6dd;
+--g100:#f7f6f3;--g200:#eeecea;--g300:#d3d1c7;--g500:#6f6e68;--g700:#444441;--g900:#1a1a18;--border:#e2e0d8;--r:8px;--rl:12px;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Lato',sans-serif;background:var(--g100);color:var(--g900);font-size:14px;line-height:1.6}
+.site-header{background:var(--navy);padding:0 2rem;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.25);flex-wrap:wrap;gap:.5rem}
+.hdr-left{display:flex;align-items:center;gap:1rem;padding:.9rem 0}
+.hdr-logo{width:44px;height:44px;background:var(--teal);border-radius:var(--r);display:flex;align-items:center;justify-content:center;font:500 9px/1.3 'DM Mono',monospace;color:#fff;text-align:center}
+.hdr-titles h1{font-family:'DM Serif Display',serif;font-size:17px;font-weight:400;color:#fff}
+.hdr-titles p{font-size:11px;color:rgba(255,255,255,.6)}
+.nav{display:flex;gap:.4rem}
+.nav a{color:rgba(255,255,255,.75);text-decoration:none;font-size:12px;padding:7px 14px;border-radius:20px;border:.5px solid rgba(255,255,255,.2)}
+.nav a.active{background:#fff;color:var(--navy);font-weight:700}
+.wrap{max-width:1300px;margin:0 auto;padding:1.5rem 1.25rem 4rem}
+.toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+.btn{font:700 12px 'Lato',sans-serif;background:#fff;border:1px solid var(--g300);border-radius:var(--r);padding:7px 13px;cursor:pointer;color:var(--g900)}
+.btn:hover{border-color:var(--teal);color:var(--teal-dk)}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.primary:hover{background:var(--navy-mid);color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.spacer{flex:1}
+.filters{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;background:#fff;border:.5px solid var(--border);border-radius:var(--rl);padding:.7rem 1rem;margin-bottom:1.25rem}
+.filters label{font-size:11px;color:var(--g500);display:flex;align-items:center;gap:6px}
+select,input[type=search]{font:13px 'Lato',sans-serif;border:1px solid var(--g300);border-radius:6px;padding:5px 8px;background:#fff;color:var(--g900)}
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin-bottom:1rem}
+.stat-box{background:#fff;border:.5px solid var(--border);border-top:3px solid var(--navy);border-radius:var(--rl);padding:.8rem 1rem}
+.stat-box.ok{border-top-color:var(--teal)}.stat-box.warn{border-top-color:var(--coral)}
+.s-lbl{font-size:10px;color:var(--g500);text-transform:uppercase;letter-spacing:.06em}
+.s-val{font:500 24px 'DM Mono',monospace;color:var(--navy);line-height:1.2}
+.stat-box.ok .s-val{color:var(--teal-dk)}.stat-box.warn .s-val{color:var(--coral)}
+.s-sub{font-size:11px;color:var(--g500)}
+.progress{background:#fff;border:.5px solid var(--border);border-radius:var(--rl);padding:.9rem 1.2rem;margin-bottom:1.25rem}
+.progress .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:var(--g700)}
+.bar{height:14px;background:var(--coral-light);border-radius:7px;overflow:hidden;display:flex;gap:2px}
+.bar>i{display:block;background:var(--teal);border-radius:7px 0 0 7px;transition:width .3s}
+.sec-hdr{display:flex;align-items:center;gap:.75rem;margin:1.75rem 0 .6rem;flex-wrap:wrap}
+.sec-num{font:500 10px 'DM Mono',monospace;color:var(--teal-dk);background:var(--teal-light);padding:2px 7px;border-radius:4px}
+.sec-ttl{font-size:13px;font-weight:700;color:var(--g700);text-transform:uppercase;letter-spacing:.06em}
+.sec-sub{font:11px 'DM Mono',monospace;color:var(--g500)}
+.card{background:#fff;border:.5px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.sub-hdr{display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:var(--g200);padding:7px 12px;font-size:12px;font-weight:700;color:var(--g700);flex-wrap:wrap}
+.sub-hdr .mini{display:flex;align-items:center;gap:10px}
+.chip{font:500 10px 'DM Mono',monospace;padding:2px 7px;border-radius:10px;background:var(--teal-light);color:var(--teal-dk)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:var(--navy);color:#fff;padding:8px 9px;text-align:left;font-size:10.5px;letter-spacing:.04em;white-space:nowrap}
+tbody td{padding:6px 9px;border-bottom:.5px solid var(--g200);vertical-align:middle}
+tbody tr:hover td{background:#fafaf7}
+td.mono{font-family:'DM Mono',monospace;font-size:11px}
+td.q{min-width:260px}
+tr.done td{color:var(--g500)}tr.done td.q{text-decoration:line-through}
+tr.done td{background:#f3faf7}
+.done-btn{font:700 11px 'Lato',sans-serif;border:1.5px solid var(--teal);color:var(--teal-dk);background:#fff;border-radius:14px;padding:3px 11px;cursor:pointer;white-space:nowrap;min-width:78px}
+.done-btn:hover{background:var(--teal-light)}
+.done-btn.on{background:var(--teal);color:#fff}
+.link{background:none;border:none;font:11px 'Lato',sans-serif;color:var(--g500);text-decoration:underline;cursor:pointer;margin-left:6px}
+.link:hover{color:var(--teal-dk)}
+.empty{padding:1.5rem;text-align:center;color:var(--g500)}
+.fn{font-size:11px;color:var(--g500);padding:.5rem .2rem}
+/* charts */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1rem;margin-bottom:1rem}
+.panel{background:#fff;border:.5px solid var(--border);border-radius:var(--rl);padding:1.1rem 1.3rem}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--g700);margin-bottom:2px}
+.panel .desc{font-size:11px;color:var(--g500);margin-bottom:.8rem}
+.rings{display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:space-around;align-items:center}
+.ring{text-align:center}.ring .cap{font-size:11px;color:var(--g700);margin-top:2px;max-width:150px}
+.ring .sub{font:10px 'DM Mono',monospace;color:var(--g500)}
+.legend{display:flex;gap:1rem;font-size:11px;color:var(--g700);margin-bottom:.7rem}
+.legend span{display:flex;align-items:center;gap:5px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sw.d{background:var(--teal)}.sw.p{background:var(--coral)}.sw.n{background:var(--g200);border:1px solid var(--g300)}
+.hb{display:grid;grid-template-columns:130px 1fr 74px;gap:8px;align-items:center;margin:5px 0;font-size:11.5px}
+.hb .lb{color:var(--g700);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.hb .tr{height:16px;display:flex;gap:2px;background:transparent}
+.hb .tr>div{height:100%}
+.hb .tr .d{background:var(--teal);border-radius:4px 0 0 4px}
+.hb .tr .p{background:var(--coral);border-radius:0 4px 4px 0}
+.hb .tr .d:only-child{border-radius:4px}.hb .tr .p:only-child{border-radius:4px}
+.hb .vl{font:500 11px 'DM Mono',monospace;color:var(--g900)}
+.hm{border-collapse:separate;border-spacing:2px;font-size:11px;width:100%}
+.hm th{font:500 10px 'DM Mono',monospace;color:var(--g500);text-align:center;padding:2px;background:none}
+.hm th:first-child{text-align:right;color:var(--g700)}
+.hm td{text-align:center;height:26px;border-radius:4px;font:500 11px 'DM Mono',monospace;padding:0;border:none}
+.hm td.rowl{background:none;text-align:right;color:var(--g700);padding-right:6px;white-space:nowrap}
+.hm td.d{background:var(--teal);color:#fff}.hm td.p{background:var(--coral);color:#fff}.hm td.n{background:var(--g200);color:var(--g300)}
+.hm td.m{background:#f0c9b8;color:var(--g900)}
+.tip{position:fixed;pointer-events:none;background:var(--g900);color:#fff;font-size:11.5px;padding:6px 9px;border-radius:6px;z-index:999;display:none;max-width:260px;line-height:1.4}
+[data-tip]{cursor:default}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:8px;font-size:12px;display:none;z-index:999}
+@media(max-width:640px){.site-header{padding:0 1rem}.hb{grid-template-columns:90px 1fr 64px}.grid2{grid-template-columns:1fr}}
+@media print{.site-header{position:static}.toolbar,.filters,.done-btn,.link{display:none}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="hdr-left"><div class="hdr-logo">SMILE<br>TB</div>
+    <div class="hdr-titles"><h1>Relatório de Completude CRF — Moçambique (MZ01)</h1>
+    <p>SMILE-TB · Fonte: SMILE-TB_All_Tables_cur_1wk_2026-12-03.xlsx · Última semana (27 Nov – 03 Dez 2026)</p></div></div>
+  <nav class="nav"><a href="#/relatorio" id="nav-rel">Relatório</a><a href="#/graficos" id="nav-gra">Gráficos de completude</a></nav>
+</header>
+<div class="wrap">
+  <div class="toolbar">
+    <button class="btn primary" onclick="exportCSV()">⇩ CSV</button>
+    <button class="btn primary" onclick="exportXLSX()">⇩ Excel</button>
+    <label style="font-size:11px;color:var(--g500)">Exportar <select id="exp-scope"><option value="all">todos</option><option value="pend">só pendentes</option><option value="done">só feitos</option></select></label>
+    <span class="spacer"></span>
+    <button class="btn" onclick="window.print()">🖶 Imprimir / PDF</button>
+    <button class="btn" onclick="resetAll()">↺ Repor estado</button>
+  </div>
+  <div id="view"></div>
+</div>
+<div class="tip" id="tip"></div><div class="toast" id="toast"></div>
+<script>
+const RAW = [["inc", "MZ01-0020", "Screening", "Medical assessment", "PGM", "Height/Length for age Z-score", "zscore1", "3 of 35"], ["inc", "MZ01-0020", "Screening", "Medical assessment", "PGM", "BMI for age Z-score", "zscore4", "3 of 35"], ["inc", "MZ01-0020", "Screening", "Medical assessment", "PGM", "Growth assessment: )", "growth_assessment", "3 of 35"], ["inc", "MZ01-0037", "Entry", "Enrollment", "TAM", "QC/QA 1: Initials of QC/QA", "en_qc", "2 of 7"], ["inc", "MZ01-0037", "Entry", "Enrollment", "TAM", "QC/QA 1: Date of review", "en_qcdate", "2 of 7"], ["inc", "MZ01-0006", "Week 4", "Palatability / acceptability (control, caregiver)", "not recorded", "Who will typically give the TB medicines to the child? (tick one)", "givesmedsco", "4 of 29"], ["inc", "MZ01-0006", "Week 4", "Palatability / acceptability (control, caregiver)", "not recorded", "Who else might give TB medicines to the child? (tick all that apply) (…", "whoelsegivesmedsco", "4 of 29"], ["inc", "MZ01-0006", "Week 4", "Palatability / acceptability (control, caregiver)", "not recorded", "Has the child ever swallowed/taken other medicines before", "everswallowco", "4 of 29"], ["inc", "MZ01-0006", "Week 4", "Palatability / acceptability (control, caregiver)", "not recorded", "How were the medicines prepared? HRZ FDC", "medprep_hrz", "4 of 29"], ["inc", "MZ01-0029", "Week 4", "Hematology / biochemistry", "PGM", "Eosinophils available", "eosinophils_yn", "1 of 54"], ["inc", "MZ01-0030", "Week 4", "Hematology / biochemistry", "PGM", "Eosinophils available", "eosinophils_yn", "1 of 54"], ["inc", "MZ01-0023", "Week 8", "Hematology / biochemistry", "MLC", "Albumin value", "albumin", "2 of 56"], ["inc", "MZ01-0023", "Week 8", "Hematology / biochemistry", "MLC", "Albumin unit", "albumin_unit", "2 of 56"], ["inc", "MZ01-0006", "Week 12", "Adherence DOT", "TAM", "Prescribed for treatment", "hrze_prescribed", "3 of 17"], ["inc", "MZ01-0006", "Week 12", "Adherence DOT", "TAM", "Prescribed for treatment", "hr_prescribed", "3 of 17"], ["inc", "MZ01-0006", "Week 12", "Adherence DOT", "TAM", "Prescribed for treatment", "e_prescribed", "3 of 17"], ["inc", "MZ01-0007", "Week 12 #1", "Pill count DTG", "not recorded", "Comment", "dtg_comment_v2", "1 of 23"], ["inc", "MZ01-0002", "Week 16", "Hematology / biochemistry", "PGM", "Date of form completion", "hb_filldate", "1 of 56"], ["inc", "MZ01-0008", "Week 16", "Hematology / biochemistry", "TAM", "Total bilirubin value", "totbili", "1 of 56"], ["inc", "MZ01-0001", "Unscheduled #5", "Hematology / biochemistry", "TAM", "All usual questions answered – review and set the form status to Complete", "–", "0"], ["inc", "MZ01-0001", "Unscheduled #7", "Hematology / biochemistry", "PGM", "eGFR value", "gfr", "1 of 56"], ["inc", "MZ01-0001", "Unscheduled #9", "Hematology / biochemistry", "PGM", "eGFR available", "gfr_yn", "1 of 56"], ["inc", "MZ01-0003", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Initials of QC/QA", "pc_qc", "4 of 49"], ["inc", "MZ01-0003", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Date of review", "pc_qcdate", "4 of 49"], ["inc", "MZ01-0003", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Initials of QC/QA", "pc_qc", "4 of 49"], ["inc", "MZ01-0003", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Date of review", "pc_qcdate", "4 of 49"], ["inc", "MZ01-0008", "Unscheduled #2", "Study event tracking", "TAM", "All usual questions answered – review and set the form status to Complete", "–", "0"], ["inc", "MZ01-0008", "Unscheduled #3", "Medical assessment", "PGM", "Since the last scheduled visit, has anyone close to the participant be…", "tbexposure", "1 of 26"], ["inc", "MZ01-0015", "Unscheduled #1", "Hematology / biochemistry", "JAM", "All usual questions answered – review and set the form status to Complete", "–", "0"], ["inc", "MZ01-0018", "Unscheduled #2", "Hematology / biochemistry", "AMA", "Eosinophils available", "eosinophils_yn", "1 of 56"], ["blank", "MZ01-0001", "Screening", "Baseline medical history", "TAM", "Does TB Contact 1 have known drug sensitivity results", "contact1_dst", "1 of 14"], ["blank", "MZ01-0017", "Screening", "Medical assessment", "MLC", "Weight for age Z-score", "zscore2", "1 of 34"], ["blank", "MZ01-0024", "Screening", "Social history", "SIC", "What is the average total monthly household income", "income", "1 of 12"], ["blank", "MZ01-0031", "Screening", "Social history", "AMA", "What is the average total monthly household income", "income", "1 of 12"], ["blank", "MZ01-0033", "Screening", "Eligibility screening", "SJZ", "For children living with HIV: a. On ART at Entry: Must be on, or able…", "ic_dtg", "2 of 56"], ["blank", "MZ01-0033", "Screening", "Eligibility screening", "SJZ", "For children living with HIV: b. Not on ART at Entry: Planned initiati…", "ic_dtgplan", "2 of 56"], ["blank", "MZ01-0033", "Screening", "Medical assessment", "SJZ", "Is Childs Growth Chart available", "growth_available", "1 of 35"], ["blank", "MZ01-0033", "Screening", "TB/HIV testing", "SJZ", "Size of induration", "tst_size", "1 of 11"], ["blank", "MZ01-0006", "Entry", "Enrollment", "TAM", "QC/QA 1: Initials of QC/QA", "en_qc", "2 of 7"], ["blank", "MZ01-0006", "Entry", "Enrollment", "TAM", "QC/QA 1: Date of review", "en_qcdate", "2 of 7"], ["blank", "MZ01-0027", "Entry", "Palatability / acceptability (control, caregiver)", "not recorded", "Observe the child taking the dose and indicate the option that most cl…", "doseobsco_block2", "1 of 43"], ["blank", "MZ01-0029", "Entry", "Palatability / acceptability (control, caregiver)", "not recorded", "How were the medicines prepared? HRZ FDC", "medprep_hrz", "1 of 31"], ["blank", "MZ01-0031", "Entry", "Palatability / acceptability (control, caregiver)", "not recorded", "Observe the child taking the dose and indicate the option that most cl…", "doseobsco_block1", "1 of 31"], ["blank", "MZ01-0001", "Week 2", "Pill count (control)", "FAB", "Comment", "b6_comment", "1 of 48"], ["blank", "MZ01-0009", "Week 2", "Pill count (intervention)", "FAB", "Comment", "h_comment", "5 of 71"], ["blank", "MZ01-0009", "Week 2", "Pill count (intervention)", "FAB", "Comment", "p_comment", "5 of 71"], ["blank", "MZ01-0009", "Week 2", "Pill count (intervention)", "FAB", "Comment", "z_comment", "5 of 71"], ["blank", "MZ01-0009", "Week 2", "Pill count (intervention)", "FAB", "Comment", "m_comment", "5 of 71"], ["blank", "MZ01-0009", "Week 2", "Pill count (intervention)", "FAB", "Comment", "b6in_comment", "5 of 71"], ["blank", "MZ01-0029", "Week 2", "Adherence questionnaire (control)", "MLC", "HRZE FDC Not prescribed", "np_hrze", "1 of 26"], ["blank", "MZ01-0029", "Week 2", "Pill count (control)", "FAB", "HRZE Not prescribed", "hrze_no", "1 of 48"], ["blank", "MZ01-0006", "Week 4", "Pill count (control)", "FAB", "Not issued at this study visit (e.g., different formulation issued, tr…", "na_issued_hrze", "2 of 49"], ["blank", "MZ01-0006", "Week 4", "Pill count (control)", "FAB", "Comment", "hrz_comment", "2 of 49"], ["blank", "MZ01-0010", "Week 4", "Pill count (intervention)", "FAB", "Quantity dispensed atthis study visit", "b6in_dispensed", "3 of 71"], ["blank", "MZ01-0010", "Week 4", "Pill count (intervention)", "FAB", "Quantity reissuedat this study visit", "b6in_reissued", "3 of 71"], ["blank", "MZ01-0010", "Week 4", "Pill count (intervention)", "FAB", "Total Quantity issuedat this study visit: Total Quantity issued = disp…", "b6in_issued", "3 of 71"], ["blank", "MZ01-0017", "Week 4", "Pill count (intervention)", "FAB", "Comment", "m_comment", "1 of 71"], ["blank", "MZ01-0018", "Week 4", "Adherence questionnaire (control)", "TAM", "How was the medicine prepared and taken", "prepared_hrz", "6 of 26"], ["blank", "MZ01-0018", "Week 4", "Adherence questionnaire (control)", "TAM", "Was the HRZ FDC taken with food? Yesterday", "food_hrz1", "6 of 26"], ["blank", "MZ01-0018", "Week 4", "Adherence questionnaire (control)", "TAM", "Was the HRZ FDC taken with food? 2 days", "food_hrz2", "6 of 26"], ["blank", "MZ01-0018", "Week 4", "Adherence questionnaire (control)", "TAM", "Was the HRZ FDC taken with food? 3 days", "food_hrz3", "6 of 26"], ["blank", "MZ01-0018", "Week 4", "Adherence questionnaire (control)", "TAM", "Was the HRZ FDC taken with food? 4 days", "food_hrz4", "6 of 26"], ["blank", "MZ01-0018", "Week 4", "Adherence questionnaire (control)", "TAM", "How was the medicine prepared and taken", "prepared_e", "6 of 26"], ["blank", "MZ01-0018", "Week 4", "Pill count (control)", "FAB", "Comment", "b6_comment", "1 of 49"], ["blank", "MZ01-0020", "Week 4", "Pill count (control)", "FAB", "Comment", "e_comment", "3 of 49"], ["blank", "MZ01-0020", "Week 4", "Pill count (control)", "FAB", "Comment", "hrz_comment", "3 of 49"], ["blank", "MZ01-0020", "Week 4", "Pill count (control)", "FAB", "Comment", "b6_comment", "3 of 49"], ["blank", "MZ01-0023", "Week 4", "Adherence questionnaire (control)", "MLC", "When was the last time your child missed any of their TB medicines", "last_missed_co", "1 of 28"], ["blank", "MZ01-0029", "Week 4", "Adherence questionnaire (control)", "PGM", "HRZE FDC Not prescribed", "np_hrze", "1 of 20"], ["blank", "MZ01-0029", "Week 4", "Palatability / acceptability (control, caregiver)", "not recorded", "How were the medicines prepared? HRZ FDC", "medprep_hrz", "1 of 29"], ["blank", "MZ01-0001", "Week 8", "Pill count (control)", "DCS", "Comment", "e_comment", "1 of 46"], ["blank", "MZ01-0002", "Week 8", "Pill count (intervention)", "DCS", "Comment", "p_comment", "3 of 55"], ["blank", "MZ01-0002", "Week 8", "Pill count (intervention)", "DCS", "Comment", "m_comment", "3 of 55"], ["blank", "MZ01-0002", "Week 8", "Pill count (intervention)", "DCS", "Comment", "b6in_comment", "3 of 55"], ["blank", "MZ01-0003", "Week 8", "Pill count (control)", "DCS", "Quantity reissued atthis study visit", "hr_reissued", "2 of 46"], ["blank", "MZ01-0003", "Week 8", "Pill count (control)", "DCS", "Comment", "e_comment", "2 of 46"], ["blank", "MZ01-0004", "Week 8", "Pill count (control)", "FAB", "Comment", "hr_comment", "1 of 46"], ["blank", "MZ01-0006", "Week 8", "Adherence questionnaire (control)", "AMA", "HRZE FDC Not prescribed", "np_hrze", "1 of 25"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Tablet strength", "strength_b6", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Quantity issued atthe last study visit", "b6_lastissue", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Quantity returned atthis study visit", "b6_return", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Quantity administered/taken (A)", "b6_a", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Daily number of tablets prescribed", "b6_daily", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Total Days in Dosing Period", "b6_days", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Expected Quantity Administered/taken (B): B = Total Days x Daily Pres…", "b6_b", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Adherence percentage: A/B x 100", "b6_adherence", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Number of missed doses by count: = (B - A) ÷ Daily Prescribed", "b6_missed", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Quantity dispensed atthis study visit", "b6_dispensed", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Quantity reissuedat this study visit", "b6_reissued", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Total Quantity issuedat this study visit: Total Quantity issued = disp…", "b6_issued", "13 of 27"], ["blank", "MZ01-0006", "Week 8", "Pill count (control)", "FAB", "Comment", "b6_comment", "13 of 27"], ["blank", "MZ01-0007", "Week 8", "Adherence questionnaire (control)", "AMA", "DTG Not applicable", "dtgco_na", "1 of 29"], ["blank", "MZ01-0015", "Week 8", "Palatability / acceptability (control, caregiver)", "not recorded", "Observe the child taking the dose and indicate the option that most cl…", "doseobsco_block1", "1 of 38"], ["blank", "MZ01-0017", "Week 8", "Adherence questionnaire (intervention)", "TAM", "Was the rifapentine taken with food", "food_p1", "2 of 37"], ["blank", "MZ01-0017", "Week 8", "Adherence questionnaire (intervention)", "TAM", "Was the rifapentine taken with food", "food_p2", "2 of 37"], ["blank", "MZ01-0023", "Week 8", "Adherence questionnaire (control)", "MLC", "Was the HRZ FDC taken with food? 2 days", "food_hrz2", "2 of 29"], ["blank", "MZ01-0023", "Week 8", "Adherence questionnaire (control)", "MLC", "Was the HRZ FDC taken with food? 3 days", "food_hrz3", "2 of 29"], ["blank", "MZ01-0001", "Week 12", "Pill count (control)", "FAB", "Comment", "b6_comment", "1 of 37"], ["blank", "MZ01-0003", "Week 16", "Palatability / acceptability (control, caregiver)", "not recorded", "What formulation was taken by the participant? Select all that apply. …", "formulationtakenco", "1 of 29"], ["blank", "MZ01-0004", "Week 16", "Palatability / acceptability (control, caregiver)", "not recorded", "* If Q8 Yes, which types of medicines has the child swallowed or taken…", "everswallow_medtypesco", "2 of 28"], ["blank", "MZ01-0004", "Week 16", "Palatability / acceptability (control, caregiver)", "not recorded", "How easy do you feel the pill(s)dispersein liquid", "disperseco_block1", "2 of 28"], ["blank", "MZ01-0006", "Week 16", "Adherence questionnaire (control)", "MLC", "Was the HR FDC taken with food? Yesterday", "food_hr1", "2 of 20"], ["blank", "MZ01-0006", "Week 16", "Adherence questionnaire (control)", "MLC", "Was the HR FDC taken with food? 2 days", "food_hr2", "2 of 20"], ["blank", "MZ01-0001", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Initials of QC/QA", "pc_qc", "4 of 49"], ["blank", "MZ01-0001", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Date of review", "pc_qcdate", "4 of 49"], ["blank", "MZ01-0001", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Initials of QC/QA", "pc_qc", "4 of 49"], ["blank", "MZ01-0001", "Unscheduled #2", "Pill count (control)", "FAB", "QC/QA 1: Date of review", "pc_qcdate", "4 of 49"], ["blank", "MZ01-0002", "Unscheduled #1", "Pill count (intervention)", "FAB", "Comment", "h_comment", "4 of 69"], ["blank", "MZ01-0002", "Unscheduled #1", "Pill count (intervention)", "FAB", "Comment", "p_comment", "4 of 69"], ["blank", "MZ01-0002", "Unscheduled #1", "Pill count (intervention)", "FAB", "Comment", "z_comment", "4 of 69"], ["blank", "MZ01-0002", "Unscheduled #1", "Pill count (intervention)", "FAB", "Comment", "b6in_comment", "4 of 69"], ["blank", "MZ01-0002", "Unscheduled #2", "Pill count (intervention)", "FAB", "Comment", "h_comment", "4 of 69"], ["blank", "MZ01-0002", "Unscheduled #2", "Pill count (intervention)", "FAB", "Comment", "p_comment", "4 of 69"], ["blank", "MZ01-0002", "Unscheduled #2", "Pill count (intervention)", "FAB", "Comment", "z_comment", "4 of 69"], ["blank", "MZ01-0002", "Unscheduled #2", "Pill count (intervention)", "FAB", "Comment", "b6in_comment", "4 of 69"], ["blank", "MZ01-0005", "Unscheduled #1", "Pill count (intervention)", "FAB", "Comment", "z_comment", "2 of 69"], ["blank", "MZ01-0005", "Unscheduled #1", "Pill count (intervention)", "FAB", "Comment", "b6in_comment", "2 of 69"]];
+const SEC = {inc:{n:'Incompletos',t:'CRFs incompletos – Clínico',s:'Formulários iniciados mas gravados como Incomplete / Unverified'},
+             blank:{n:'Completos c/ campos em branco',t:'CRFs completos, perguntas em branco',s:'Formulários marcados Complete mas com perguntas por responder'}};
+const VORDER=['Screening','Entry','Week 2','Week 4','Week 8','Week 12','Week 16','Unscheduled'];
+const vg = v => v.replace(/\s*#\d+$/,'').replace(/^Unscheduled.*/,'Unscheduled');
+const ROWS = RAW.map((r,i)=>{const m=/^(\d+) of (\d+)$/.exec(r[7]);
+  return {i,sec:r[0],pid:r[1],visit:r[2],vg:vg(r[2]),form:r[3],by:r[4],q:r[5],vr:r[6],tot:r[7],
+    miss:m?+m[1]:0,ftot:m?+m[2]:0,fk:[r[0],r[1],r[2],r[3]].join('|'),
+    id:[r[0],r[1],r[2],r[3],r[6],r[5]].join('|')+'#'+i};});
+const KEY='smiletb_feito_2026-12-03';
+let DONE={}; let mem={};
+try{DONE=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){DONE=mem}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DONE))}catch(e){}}
+const isDone=r=>!!DONE[r.id];
+const F={q:'',vg:'',pid:'',st:'',hide:false};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const today=()=>new Date().toISOString().slice(0,10);
+const vgs=[...new Set(ROWS.map(r=>r.vg))].sort((a,b)=>VORDER.indexOf(a)-VORDER.indexOf(b));
+const pids=[...new Set(ROWS.map(r=>r.pid))].sort();
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)}
+function stats(rows){const d=rows.filter(isDone).length;return{t:rows.length,d,p:rows.length-d,pc:pct(d,rows.length)}}
+
+/* ---------- ROUTER ---------- */
+function route(){const h=location.hash||'#/relatorio';const g=h.startsWith('#/graficos');
+  $('#nav-rel').classList.toggle('active',!g);$('#nav-gra').classList.toggle('active',g);
+  g?renderCharts():renderReport();}
+window.addEventListener('hashchange',route);
+
+/* ---------- REPORT ---------- */
+function topStrip(){const s=stats(ROWS);
+  const forms=new Set(ROWS.map(r=>r.fk));const fdone=[...forms].filter(k=>ROWS.filter(r=>r.fk===k).every(isDone)).length;
+  const parts=new Set(ROWS.filter(r=>!isDone(r)).map(r=>r.pid));
+  return `<div class="stat-strip">
+   <div class="stat-box"><div class="s-lbl">Total de pendências</div><div class="s-val">${s.t}</div><div class="s-sub">${new Set(ROWS.map(r=>r.pid)).size} participantes</div></div>
+   <div class="stat-box ok"><div class="s-lbl">✓ Feitas</div><div class="s-val">${s.d}</div><div class="s-sub">${s.pc}% concluído</div></div>
+   <div class="stat-box warn"><div class="s-lbl">Pendentes</div><div class="s-val">${s.p}</div><div class="s-sub">${parts.size} participantes c/ pendências</div></div>
+   <div class="stat-box ok"><div class="s-lbl">Formulários resolvidos</div><div class="s-val">${fdone}/${forms.size}</div><div class="s-sub">${pct(fdone,forms.size)}%</div></div></div>
+   <div class="progress"><div class="top"><span><b>Completude geral</b></span><span>${s.d} de ${s.t} pendências feitas · ${s.pc}%</span></div>
+   <div class="bar" role="progressbar" aria-valuenow="${s.pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pc}%"></i></div></div>`;}
+function filt(r){return(!F.vg||r.vg===F.vg)&&(!F.pid||r.pid===F.pid)&&
+  (!F.st||(F.st==='done'?isDone(r):!isDone(r)))&&(!F.hide||!isDone(r))&&
+  (!F.q||(r.pid+r.form+r.q+r.vr+r.by+r.visit).toLowerCase().includes(F.q.toLowerCase()))}
+function renderReport(){
+  let h=topStrip();
+  h+=`<div class="filters">
+   <label>Pesquisar <input type="search" id="f-q" value="${esc(F.q)}" placeholder="PID, form, pergunta…"></label>
+   <label>Visita <select id="f-vg"><option value="">todas</option>${vgs.map(v=>`<option ${F.vg===v?'selected':''}>${v}</option>`).join('')}</select></label>
+   <label>Participante <select id="f-pid"><option value="">todos</option>${pids.map(v=>`<option ${F.pid===v?'selected':''}>${v}</option>`).join('')}</select></label>
+   <label>Estado <select id="f-st"><option value="">todos</option><option value="pend" ${F.st==='pend'?'selected':''}>pendentes</option><option value="done" ${F.st==='done'?'selected':''}>feitos</option></select></label>
+   <label><input type="checkbox" id="f-hide" ${F.hide?'checked':''}> Ocultar feitos</label></div>`;
+  for(const sk of ['inc','blank']){
+    const all=ROWS.filter(r=>r.sec===sk), s=stats(all);
+    h+=`<div class="sec-hdr"><span class="sec-num">CRF</span><span class="sec-ttl">${SEC[sk].t}</span>
+      <span class="sec-sub">${s.t} perguntas · ${new Set(all.map(r=>r.pid)).size} participantes · ${s.d} feitas (${s.pc}%)</span></div>`;
+    let any=false;
+    for(const v of vgs){
+      const g=all.filter(r=>r.vg===v), vis=g.filter(filt); if(!g.length||!vis.length) continue; any=true;
+      const gs=stats(g), allVisDone=vis.every(isDone);
+      h+=`<div class="card"><div class="sub-hdr"><span>${v} · ${new Set(g.map(r=>r.fk)).size} form(s) · ${new Set(g.map(r=>r.pid)).size} participante(s) · ${g.length} pergunta(s)</span>
+        <span class="mini"><span class="chip">${gs.d}/${gs.t} feitas</span>
+        <button class="btn" data-act="grp" data-sec="${sk}" data-vg="${v}">${allVisDone?'↺ Desfazer visíveis':'✓ Marcar visíveis como feito'}</button></span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Estado</th><th>PID</th><th>Visita</th><th>Formulário</th><th>Preench. por</th><th>Pergunta não respondida</th><th>Variável</th><th>Em falta</th></tr></thead><tbody>
+        ${vis.map(r=>{const d=isDone(r);return `<tr class="${d?'done':''}"><td><button class="done-btn ${d?'on':''}" data-act="row" data-id="${esc(r.id)}" title="${d?'Feito em '+DONE[r.id]+' — clique para desfazer':'Marcar como feito'}">${d?'✓ Feito':'Feito'}</button></td>
+        <td class="mono">${r.pid}</td><td>${esc(r.visit)}</td><td>${esc(r.form)}<button class="link" data-act="form" data-fk="${esc(r.fk)}">todo o form</button></td><td>${esc(r.by)}</td><td class="q">${esc(r.q)}</td><td class="mono">${esc(r.vr)}</td><td class="mono">${esc(r.tot)}</td></tr>`}).join('')}
+        </tbody></table></div></div>`;}
+    if(!any) h+=`<div class="card"><div class="empty">Nenhuma linha corresponde aos filtros.</div></div>`;
+    h+=`<p class="fn">${SEC[sk].s}.</p>`;}
+  const keepFocus=document.activeElement&&document.activeElement.id==='f-q';
+  $('#view').innerHTML=h;
+  if(keepFocus){const e=$('#f-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)}
+  $('#f-q').oninput=e=>{F.q=e.target.value;renderReport()};
+  $('#f-vg').onchange=e=>{F.vg=e.target.value;renderReport()};
+  $('#f-pid').onchange=e=>{F.pid=e.target.value;renderReport()};
+  $('#f-st').onchange=e=>{F.st=e.target.value;renderReport()};
+  $('#f-hide').onchange=e=>{F.hide=e.target.checked;renderReport()};
+}
+function setRows(rs,val){const d=today();rs.forEach(r=>{if(val)DONE[r.id]=d;else delete DONE[r.id]});save();route()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='row'){const r=ROWS.find(x=>x.id===b.dataset.id);setRows([r],!isDone(r))}
+  if(a==='form'){const rs=ROWS.filter(r=>r.fk===b.dataset.fk);setRows(rs,!rs.every(isDone))}
+  if(a==='grp'){const rs=ROWS.filter(r=>r.sec===b.dataset.sec&&r.vg===b.dataset.vg&&filt(r));setRows(rs,!rs.every(isDone))}});
+function resetAll(){if(confirm('Repor todas as pendências como não feitas?')){DONE={};save();route();toast('Estado reposto')}}
+
+/* ---------- EXPORT ---------- */
+function expRows(){const sc=$('#exp-scope').value;return ROWS.filter(r=>sc==='all'||(sc==='done'?isDone(r):!isDone(r)))}
+const HDR=['Secção','PID','Visita','Formulário','Preenchido por','Pergunta não respondida','Variável','Total em falta no form','Estado','Data de conclusão'];
+const line=r=>[SEC[r.sec].n,r.pid,r.visit,r.form,r.by,r.q,r.vr,r.tot,isDone(r)?'Feito':'Pendente',DONE[r.id]||''];
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function exportCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const t=[HDR,...expRows().map(line)].map(r=>r.map(q).join(',')).join('\r\n');
+  dl(new Blob(['﻿'+t],{type:'text/csv;charset=utf-8'}),'SMILE-TB_CRF_completude_'+today()+'.csv');toast('CSV descarregado')}
+function summaryRows(){return[['Visita','Total','Feitas','Pendentes','% concluído'],...vgs.map(v=>{const s=stats(ROWS.filter(r=>r.vg===v));return[v,s.t,s.d,s.p,s.pc/100]})]}
+function exportXLSX(){if(typeof XLSX==='undefined'){toast('Biblioteca Excel indisponível offline — a exportar CSV');return exportCSV()}
+  const wb=XLSX.utils.book_new();
+  const w1=XLSX.utils.aoa_to_sheet([HDR,...expRows().map(line)]);w1['!cols']=[22,12,16,34,13,60,22,14,10,14].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,w1,'Dados');
+  const w2=XLSX.utils.aoa_to_sheet(summaryRows());w2['!cols']=[16,8,8,10,12].map(w=>({wch:w}));
+  for(let i=1;i<=vgs.length;i++){const c=w2['E'+(i+1)];if(c)c.z='0%'}
+  XLSX.utils.book_append_sheet(wb,w2,'Resumo por visita');
+  XLSX.writeFile(wb,'SMILE-TB_CRF_completude_'+today()+'.xlsx');toast('Excel descarregado')}
+
+/* ---------- CHARTS ---------- */
+function ring(p,d,t,label,size=130){const R=size/2-11,C=2*Math.PI*R,o=C*(1-p/100);
+  return `<div class="ring" data-tip="${label}: ${d} de ${t} feitas (${p}%)"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${label} ${p}%">
+   <circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="#f0c9b8" stroke-width="14"/>
+   <circle cx="${size/2}" cy="${size/2}" r="${R}" fill="none" stroke="#1D9E75" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${size/2} ${size/2})"/>
+   <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="DM Mono,monospace" font-size="${size/5}" font-weight="500" fill="#0d2240">${p}%</text></svg>
+   <div class="cap"><b>${label}</b></div><div class="sub">${d}/${t} feitas</div></div>`}
+function bars(groups,keyFn,order){const keys=order||[...new Set(ROWS.map(keyFn))];
+  return keys.map(k=>{const rs=ROWS.filter(r=>keyFn(r)===k);if(!rs.length)return'';const s=stats(rs),mx=Math.max(...keys.map(x=>ROWS.filter(r=>keyFn(r)===x).length));
+   const w=s.t/mx*100;
+   return `<div class="hb" data-tip="${esc(k)}: ${s.d} feitas · ${s.p} pendentes de ${s.t} (${s.pc}%)"><div class="lb" title="${esc(k)}">${esc(k)}</div>
+    <div class="tr" style="width:${w}%">${s.d?`<div class="d" style="flex:${s.d}"></div>`:''}${s.p?`<div class="p" style="flex:${s.p}"></div>`:''}</div>
+    <div class="vl">${s.d}/${s.t} · ${s.pc}%</div></div>`}).join('')}
+const LEG=`<div class="legend"><span><i class="sw d"></i>✓ Feito</span><span><i class="sw p"></i>Pendente</span></div>`;
+function fieldCompleteness(){ // completude de campos: respondidos / total dos forms afetados
+  const forms={};ROWS.forEach(r=>{if(!forms[r.fk])forms[r.fk]={vg:r.vg,tot:r.ftot,miss:r.miss,res:0};if(isDone(r)&&r.miss>0)forms[r.fk].res++});
+  return vgs.map(v=>{let tot=0,m0=0,m1=0;Object.values(forms).filter(f=>f.vg===v).forEach(f=>{tot+=f.tot;m0+=f.miss;m1+=Math.max(0,f.miss-f.res)});
+    return{v,tot,before:tot?100*(tot-m0)/tot:100,now:tot?100*(tot-m1)/tot:100}})}
+function renderCharts(){
+  const s=stats(ROWS),si=stats(ROWS.filter(r=>r.sec==='inc')),sb=stats(ROWS.filter(r=>r.sec==='blank'));
+  let h=topStrip().split('<div class="progress">')[0];
+  h+=`<div class="grid2"><div class="panel"><h3>Completude das pendências</h3><div class="desc">Proporção de pendências marcadas como feitas</div>
+   <div class="rings">${ring(s.pc,s.d,s.t,'Geral',150)}${ring(si.pc,si.d,si.t,'Incompletos')}${ring(sb.pc,sb.d,sb.t,'Completos c/ brancos')}</div></div>
+   <div class="panel"><h3>Completude dos campos por visita</h3><div class="desc">% de campos respondidos nos formulários afetados — verde = situação do Excel; verde escuro = ganho ao marcar pendências como feitas</div>
+   ${fieldCompleteness().map(f=>`<div class="hb" data-tip="${f.v}: ${f.before.toFixed(1)}% → ${f.now.toFixed(1)}% de campos respondidos (${f.tot} campos)"><div class="lb">${f.v}</div>
+     <div style="position:relative;height:16px;background:var(--g200);border-radius:4px"><div style="position:absolute;inset:0;width:${f.now}%;background:var(--teal-dk);border-radius:4px;transition:width .3s"></div><div style="position:absolute;inset:0;width:${f.before}%;background:var(--teal);border-radius:4px"></div></div><div class="vl">${f.now.toFixed(1)}%</div></div>`).join('')}</div></div>`;
+  h+=`<div class="grid2"><div class="panel"><h3>Por visita</h3><div class="desc">Feito vs pendente (comprimento = nº de perguntas)</div>${LEG}${bars(0,r=>r.vg,vgs)}</div>
+   <div class="panel"><h3>Por formulário</h3><div class="desc">Ordenado por nº de pendências</div>${LEG}${bars(0,r=>r.form,[...new Set(ROWS.map(r=>r.form))].sort((a,b)=>ROWS.filter(r=>r.form===b).length-ROWS.filter(r=>r.form===a).length))}</div></div>`;
+  h+=`<div class="grid2"><div class="panel"><h3>Por participante</h3><div class="desc">Ordenado por nº de pendências</div>${LEG}${bars(0,r=>r.pid,[...pids].sort((a,b)=>ROWS.filter(r=>r.pid===b).length-ROWS.filter(r=>r.pid===a).length))}</div>
+   <div class="panel"><h3>Por quem preencheu</h3><div class="desc">Iniciais do preenchedor ("not recorded" = sem registo)</div>${LEG}${bars(0,r=>r.by,[...new Set(ROWS.map(r=>r.by))].sort((a,b)=>ROWS.filter(r=>r.by===b).length-ROWS.filter(r=>r.by===a).length))}</div></div>`;
+  h+=`<div class="panel"><h3>Mapa de completude — participante × visita</h3><div class="desc">Número = pendências por resolver · ✓ = tudo feito · vazio = sem pendências · laranja claro = parcialmente feito</div>
+   <div class="legend"><span><i class="sw d"></i>✓ Tudo feito</span><span><i class="sw p"></i>Todas pendentes</span><span><i class="sw" style="background:#f0c9b8"></i>Parcial</span><span><i class="sw n"></i>Sem pendências</span></div>
+   <div class="tbl-wrap"><table class="hm"><thead><tr><th></th>${vgs.map(v=>`<th>${v}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+   ${pids.map(p=>{const pr=ROWS.filter(r=>r.pid===p),ps=stats(pr);return `<tr><td class="rowl">${p}</td>${vgs.map(v=>{const c=pr.filter(r=>r.vg===v);if(!c.length)return`<td class="n" data-tip="${p} · ${v}: sem pendências">·</td>`;
+     const cs=stats(c),cl=cs.p===0?'d':cs.d===0?'p':'m';return `<td class="${cl}" data-tip="${p} · ${v}: ${cs.d} feitas, ${cs.p} pendentes">${cs.p===0?'✓':cs.p}</td>`}).join('')}
+     <td class="${ps.p===0?'d':'m'}" data-tip="${p}: ${ps.d}/${ps.t} feitas">${ps.p===0?'✓':ps.p}</td></tr>`}).join('')}
+   </tbody></table></div></div><p class="fn">Os gráficos atualizam-se conforme marca pendências como feitas no separador Relatório. O estado é guardado neste navegador.</p>`;
+  $('#view').innerHTML=h;
+}
+const tip=$('#tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}
+  tip.textContent=t.dataset.tip;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'});
+route();
+</script>
+</body>
+</html>
