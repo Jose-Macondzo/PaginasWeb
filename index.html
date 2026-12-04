@@ -19,6 +19,7 @@ body{font-family:'Lato',sans-serif;background:var(--g100);color:var(--g900);font
 .nav{display:flex;gap:.4rem}
 .nav a{color:rgba(255,255,255,.75);text-decoration:none;font-size:12px;padding:7px 14px;border-radius:20px;border:.5px solid rgba(255,255,255,.2)}
 .nav a.active{background:#fff;color:var(--navy);font-weight:700}
+.sync{font:500 11px 'DM Mono',monospace;color:rgba(255,255,255,.8);margin-left:auto;margin-right:1rem}.sync[data-s=ok]{color:#6fe0b8}.sync[data-s=err]{color:#ffb299}
 .wrap{max-width:1300px;margin:0 auto;padding:1.5rem 1.25rem 4rem}
 .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
 .btn{font:700 12px 'Lato',sans-serif;background:#fff;border:1px solid var(--g300);border-radius:var(--r);padding:7px 13px;cursor:pointer;color:var(--g900)}
@@ -104,7 +105,7 @@ tr.done td{background:#f3faf7}
   <div class="hdr-left"><div class="hdr-logo">SMILE<br>TB</div>
     <div class="hdr-titles"><h1>Relatório de Completude CRF — Moçambique (MZ01)</h1>
     <p>SMILE-TB · Fonte: SMILE-TB_All_Tables_cur_1wk_2026-12-03.xlsx · Última semana (27 Nov – 03 Dez 2026)</p></div></div>
-  <nav class="nav"><a href="#/relatorio" id="nav-rel">Relatório</a><a href="#/graficos" id="nav-gra">Gráficos de completude</a></nav>
+  <span class="sync" id="sync" data-s="local">○ Modo local</span><nav class="nav"><a href="#/relatorio" id="nav-rel">Relatório</a><a href="#/graficos" id="nav-gra">Gráficos de completude</a></nav>
 </header>
 <div class="wrap">
   <div class="toolbar">
@@ -127,11 +128,31 @@ const vg = v => v.replace(/\s*#\d+$/,'').replace(/^Unscheduled.*/,'Unscheduled')
 const ROWS = RAW.map((r,i)=>{const m=/^(\d+) of (\d+)$/.exec(r[7]);
   return {i,sec:r[0],pid:r[1],visit:r[2],vg:vg(r[2]),form:r[3],by:r[4],q:r[5],vr:r[6],tot:r[7],
     miss:m?+m[1]:0,ftot:m?+m[2]:0,fk:[r[0],r[1],r[2],r[3]].join('|'),
-    id:[r[0],r[1],r[2],r[3],r[6],r[5]].join('|')+'#'+i};});
-const KEY='smiletb_feito_2026-12-03';
-let DONE={}; let mem={};
+    id:[r[0],r[1],r[2],r[3],r[6],r[5]].join('|')};});
+{const c={};ROWS.forEach(r=>{c[r.id]=(c[r.id]||0)+1;if(c[r.id]>1)r.id+='#'+c[r.id]})}
+/* ===== SINCRONIZAÇÃO PARTILHADA (Google Sheets) — preencha após implementar o Code.gs ===== */
+const SYNC_URL='https://script.google.com/macros/s/AKfycbw-SUVfxPQzEybCFfhiSDPwh-SFf-uTewM1HEsOEXFOkKM1AOqsflmOOuPFCKaSZeWz/exec';   // ex.: 'https://script.google.com/macros/s/XXXX/exec'  (vazio = modo local)
+const SYNC_KEY='smile2026';   // a mesma CHAVE definida no Code.gs
+const KEY='smiletb_feito_v2';
+let DONE={}; let mem={}; let WHO={};
 try{DONE=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){DONE=mem}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DONE))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DONE));localStorage.setItem(KEY+'_who',JSON.stringify(WHO))}catch(e){}}
+try{WHO=JSON.parse(localStorage.getItem(KEY+'_who')||'{}')}catch(e){}
+function whoName(){let n='';try{n=localStorage.getItem('smiletb_nome')||''}catch(e){}
+  if(!n){n=(prompt('O seu nome ou iniciais (fica registado em cada marcação):')||'').trim()||'anónimo';try{localStorage.setItem('smiletb_nome',n)}catch(e){}}return n}
+let outbox=[],inflight=0;
+function setSync(s){const el=$('#sync');if(!el)return;
+  const m={local:['○ Modo local','Só neste navegador'],ok:['● Sincronizado','Partilhado com a equipa'],busy:['◌ A sincronizar…',''],err:['⚠ Sem ligação','Alterações guardadas localmente; serão reenviadas']}[s];
+  el.textContent=m[0];el.title=m[1];el.dataset.s=s}
+async function flush(){if(!SYNC_URL||inflight||!outbox.length)return;inflight++;setSync('busy');const batch=outbox.slice();
+  try{const r=await fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,who:whoName(),changes:batch})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||'falha');outbox=outbox.slice(batch.length);setSync('ok')}
+  catch(e){setSync('err')}finally{inflight--}}
+async function pull(){if(!SYNC_URL)return;if(outbox.length){await flush();if(outbox.length)return}if(inflight)return;
+  try{const r=await fetch(SYNC_URL+'?key='+encodeURIComponent(SYNC_KEY));const j=await r.json();if(j.error)throw new Error(j.error);
+    const d={},w={};j.rows.forEach(x=>{d[x.id]=x.data;w[x.id]=x.quem});
+    const ch=JSON.stringify(d)!==JSON.stringify(DONE)||JSON.stringify(w)!==JSON.stringify(WHO);
+    DONE=d;WHO=w;save();setSync('ok');if(ch)route()}catch(e){setSync('err')}}
 const isDone=r=>!!DONE[r.id];
 const F={q:'',vg:'',pid:'',st:'',hide:false};
 const $=s=>document.querySelector(s);
@@ -198,17 +219,20 @@ function renderReport(){
   $('#f-st').onchange=e=>{F.st=e.target.value;renderReport()};
   $('#f-hide').onchange=e=>{F.hide=e.target.checked;renderReport()};
 }
-function setRows(rs,val){const d=today();rs.forEach(r=>{if(val)DONE[r.id]=d;else delete DONE[r.id]});save();route()}
+function setRows(rs,val){const d=today(),me=SYNC_URL?whoName():'';
+  rs.forEach(r=>{if(val){DONE[r.id]=d;WHO[r.id]=me}else{delete DONE[r.id];delete WHO[r.id]}
+    if(SYNC_URL)outbox.push({id:r.id,done:val,data:d})});save();route();flush()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='row'){const r=ROWS.find(x=>x.id===b.dataset.id);setRows([r],!isDone(r))}
   if(a==='form'){const rs=ROWS.filter(r=>r.fk===b.dataset.fk);setRows(rs,!rs.every(isDone))}
   if(a==='grp'){const rs=ROWS.filter(r=>r.sec===b.dataset.sec&&r.vg===b.dataset.vg&&filt(r));setRows(rs,!rs.every(isDone))}});
-function resetAll(){if(confirm('Repor todas as pendências como não feitas?')){DONE={};save();route();toast('Estado reposto')}}
+function resetAll(){if(confirm(SYNC_URL?'ATENÇÃO: repor todas as pendências como não feitas PARA TODA A EQUIPA?':'Repor todas as pendências como não feitas?')){
+  if(SYNC_URL)Object.keys(DONE).forEach(id=>outbox.push({id,done:false}));DONE={};WHO={};save();route();flush();toast('Estado reposto')}}
 
 /* ---------- EXPORT ---------- */
 function expRows(){const sc=$('#exp-scope').value;return ROWS.filter(r=>sc==='all'||(sc==='done'?isDone(r):!isDone(r)))}
-const HDR=['Secção','PID','Visita','Formulário','Preenchido por','Pergunta não respondida','Variável','Total em falta no form','Estado','Data de conclusão'];
-const line=r=>[SEC[r.sec].n,r.pid,r.visit,r.form,r.by,r.q,r.vr,r.tot,isDone(r)?'Feito':'Pendente',DONE[r.id]||''];
+const HDR=['Secção','PID','Visita','Formulário','Preenchido por','Pergunta não respondida','Variável','Total em falta no form','Estado','Data de conclusão','Marcado por'];
+const line=r=>[SEC[r.sec].n,r.pid,r.visit,r.form,r.by,r.q,r.vr,r.tot,isDone(r)?'Feito':'Pendente',DONE[r.id]||'',WHO[r.id]||''];
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function exportCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   const t=[HDR,...expRows().map(line)].map(r=>r.map(q).join(',')).join('\r\n');
@@ -216,7 +240,7 @@ function exportCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 function summaryRows(){return[['Visita','Total','Feitas','Pendentes','% concluído'],...vgs.map(v=>{const s=stats(ROWS.filter(r=>r.vg===v));return[v,s.t,s.d,s.p,s.pc/100]})]}
 function exportXLSX(){if(typeof XLSX==='undefined'){toast('Biblioteca Excel indisponível offline — a exportar CSV');return exportCSV()}
   const wb=XLSX.utils.book_new();
-  const w1=XLSX.utils.aoa_to_sheet([HDR,...expRows().map(line)]);w1['!cols']=[22,12,16,34,13,60,22,14,10,14].map(w=>({wch:w}));
+  const w1=XLSX.utils.aoa_to_sheet([HDR,...expRows().map(line)]);w1['!cols']=[22,12,16,34,13,60,22,14,10,14,16].map(w=>({wch:w}));
   XLSX.utils.book_append_sheet(wb,w1,'Dados');
   const w2=XLSX.utils.aoa_to_sheet(summaryRows());w2['!cols']=[16,8,8,10,12].map(w=>({wch:w}));
   for(let i=1;i<=vgs.length;i++){const c=w2['E'+(i+1)];if(c)c.z='0%'}
@@ -265,7 +289,8 @@ function renderCharts(){
 const tip=$('#tip');
 document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}
   tip.textContent=t.dataset.tip;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'});
-route();
+route();setSync(SYNC_URL?'busy':'local');
+if(SYNC_URL){pull();setInterval(pull,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 </script>
 </body>
 </html>
