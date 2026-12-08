@@ -103,6 +103,7 @@ details summary{cursor:pointer;list-style:none}details summary::after{content:' 
 .seg{display:inline-flex;border:1px solid var(--g300);border-radius:8px;overflow:hidden;background:#fff}
 .seg button{font:700 12px 'Lato',sans-serif;border:none;background:none;padding:7px 16px;cursor:pointer;color:var(--g700)}
 .seg button.on{background:var(--navy);color:#fff}
+.stat-box.click{cursor:pointer}.stat-box.click:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .tip{position:fixed;pointer-events:none;background:var(--g900);color:#fff;font-size:11.5px;padding:6px 9px;border-radius:6px;z-index:999;display:none;max-width:260px;line-height:1.4}
 [data-tip]{cursor:default}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:8px;font-size:12px;display:none;z-index:999}
@@ -148,7 +149,8 @@ function mkRows(raw){const rows=raw.map((r,i)=>{const q=r[0]==='qry',m=!q&&/^(\d
 const ROWS=mkRows(RAW), PREV=mkRows(PREV_RAW);
 const PREVSET=new Set(PREV.map(r=>r.id)), CURSET=new Set(ROWS.map(r=>r.id));
 ROWS.forEach(r=>r.prev=r.sec!=='qry'&&PREVSET.has(r.id));
-const RESOLVED=PREV.filter(r=>!CURSET.has(r.id)).length, NEWN=ROWS.filter(r=>r.sec!=='qry'&&!r.prev).length;
+const HIST=PREV.filter(r=>!CURSET.has(r.id));HIST.forEach(r=>{r.hist=true;r.prev=true});
+const RESOLVED=HIST.length, NEWN=ROWS.filter(r=>r.sec!=='qry'&&!r.prev).length;
 
 /* ===== SINCRONIZAÇÃO PARTILHADA (Google Sheets) ===== */
 const SYNC_URL='https://script.google.com/macros/s/AKfycbw-SUVfxPQzEybCFfhiSDPwh-SFf-uTewM1HEsOEXFOkKM1AOqsflmOOuPFCKaSZeWz/exec';
@@ -160,6 +162,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(DONE));localStorage.
 try{WHO=JSON.parse(localStorage.getItem(KEY+'_who')||'{}')}catch(e){}
 function whoName(){let n='';try{n=localStorage.getItem('smiletb_nome')||''}catch(e){}
   if(!n){n=(prompt('O seu nome ou iniciais (fica registado em cada marcação):')||'').trim()||'anónimo';try{localStorage.setItem('smiletb_nome',n)}catch(e){}}return n}
+function nd(s){s=String(s||'');if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const t=new Date(s);if(isNaN(t))return s;const p=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())}
 let outbox=[],inflight=0;
 function setSync(s){const el=$('#sync');if(!el)return;
   const m={local:['○ Modo local','Só neste navegador'],ok:['● Sincronizado','Partilhado com a equipa'],busy:['◌ A sincronizar…',''],err:['⚠ Sem ligação','Alterações guardadas localmente; serão reenviadas']}[s];
@@ -170,7 +173,7 @@ async function flush(){if(!SYNC_URL||inflight||!outbox.length)return;inflight++;
   catch(e){setSync('err')}finally{inflight--}}
 async function pull(){if(!SYNC_URL)return;if(outbox.length){await flush();if(outbox.length)return}if(inflight)return;
   try{const r=await fetch(SYNC_URL+'?key='+encodeURIComponent(SYNC_KEY));const j=await r.json();if(j.error)throw new Error(j.error);
-    const d={},w={};j.rows.forEach(x=>{d[x.id]=x.data;w[x.id]=x.quem});
+    const d={},w={};j.rows.forEach(x=>{d[x.id]=nd(x.data);w[x.id]=x.quem});
     const ch=JSON.stringify(d)!==JSON.stringify(DONE)||JSON.stringify(w)!==JSON.stringify(WHO);
     DONE=d;WHO=w;save();setSync('ok');if(ch)route()}catch(e){setSync('err')}}
 
@@ -198,6 +201,7 @@ window.addEventListener('hashchange',route);
 function topStrip(){const s=stats(ROWS),crf=ROWS.filter(isCRF),qs=ROWS.filter(r=>r.sec==='qry'),qst=stats(qs);
   const forms=new Set(crf.map(r=>r.fk));const fdone=[...forms].filter(k=>crf.filter(r=>r.fk===k).every(isDone)).length;
   const parts=new Set(ROWS.filter(r=>!isDone(r)).map(r=>r.pid));
+  const H=HIST.length,Hm=HIST.filter(isDone).length,A={t:s.t+H,d:s.d+H,pc:pct(s.d+H,s.t+H)};
   const rec=ROWS.filter(recur).length, oldest=Math.max(0,...qs.filter(r=>!isDone(r)).map(r=>r.days));
   return `<div class="stat-strip">
    <div class="stat-box"><div class="s-lbl">Total de pendências</div><div class="s-val">${s.t}</div><div class="s-sub">${crf.length} CRF · ${qs.length} queries</div></div>
@@ -205,10 +209,10 @@ function topStrip(){const s=stats(ROWS),crf=ROWS.filter(isCRF),qs=ROWS.filter(r=
    <div class="stat-box warn"><div class="s-lbl">Pendentes</div><div class="s-val">${s.p}</div><div class="s-sub">${parts.size} participantes c/ pendências</div></div>
    <div class="stat-box ok"><div class="s-lbl">Formulários resolvidos</div><div class="s-val">${fdone}/${forms.size}</div><div class="s-sub">${pct(fdone,forms.size)}%</div></div>
    <div class="stat-box warn"><div class="s-lbl">Queries por resolver</div><div class="s-val">${qst.p}</div><div class="s-sub">${oldest?'mais antiga: '+oldest+' dias':'—'}</div></div>
-   <div class="stat-box"><div class="s-lbl">CRFs desde 03 Dez</div><div class="s-val">↓ ${RESOLVED}</div><div class="s-sub">${NEWN} novas · ${crf.filter(r=>r.prev).length} persistentes</div></div>
+   <div class="stat-box ok click" data-act="showhist" title="Ver a lista de concluídas"><div class="s-lbl">✓ Concluídas desde 03 Dez</div><div class="s-val">${H}</div><div class="s-sub">${Hm} marcadas pela equipa · ver lista ›</div></div>
    ${rec?`<div class="stat-box warn"><div class="s-lbl">⚠ Reapareceram</div><div class="s-val">${rec}</div><div class="s-sub">marcadas feitas, ainda em falta</div></div>`:''}</div>
-   <div class="progress"><div class="top"><span><b>Completude geral</b></span><span>${s.d} de ${s.t} pendências feitas · ${s.pc}%</span></div>
-   <div class="bar" role="progressbar" aria-valuenow="${s.pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${s.pc}%"></i></div></div>`;}
+   <div class="progress"><div class="top"><span><b>Completude acumulada</b> <span class="muted">inclui as ${H} concluídas desde 03 Dez que já saíram da lista</span></span><span>${A.d} de ${A.t} · ${A.pc}%</span></div>
+   <div class="bar" role="progressbar" aria-valuenow="${A.pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${A.pc}%"></i></div></div>`;}
 function filt(r){return(!F.sec||r.sec===F.sec)&&(!F.vg||r.vg===F.vg)&&(!F.pid||r.pid===F.pid)&&
   (!F.st||(F.st==='done'?isDone(r):F.st==='recur'?recur(r):!isDone(r)))&&(!F.hide||!isDone(r))&&
   (!F.q||(r.pid+r.form+r.q+r.vr+r.by+r.visit+r.raised).toLowerCase().includes(F.q.toLowerCase()))}
@@ -233,7 +237,7 @@ function renderReport(){
   let h=topStrip();
   h+=`<div class="filters">
    <label>Pesquisar <input type="search" id="f-q" value="${esc(F.q)}" placeholder="PID, form, pergunta…"></label>
-   <label>Tipo <select id="f-sec"><option value="">todos</option>${['inc','blank','qry'].map(k=>`<option value="${k}" ${F.sec===k?'selected':''}>${SEC[k].n}</option>`).join('')}</select></label>
+   <label>Tipo <select id="f-sec"><option value="">todos</option>${['inc','blank','qry'].map(k=>`<option value="${k}" ${F.sec===k?'selected':''}>${SEC[k].n}</option>`).join('')}<option value="hist" ${F.sec==='hist'?'selected':''}>Concluídas (saíram da lista)</option></select></label>
    <label>Visita <select id="f-vg"><option value="">todas</option>${vgs.map(v=>`<option ${F.vg===v?'selected':''}>${v}</option>`).join('')}</select></label>
    <label>Participante <select id="f-pid"><option value="">todos</option>${pids.map(v=>`<option ${F.pid===v?'selected':''}>${v}</option>`).join('')}</select></label>
    <label>Estado <select id="f-st"><option value="">todos</option><option value="pend" ${F.st==='pend'?'selected':''}>pendentes</option><option value="done" ${F.st==='done'?'selected':''}>feitos</option><option value="recur" ${F.st==='recur'?'selected':''}>reapareceram</option></select></label>
@@ -255,6 +259,7 @@ function renderReport(){
       h+=card(`${v} · ${new Set(g.map(r=>r.fk)).size} form(s) · ${new Set(g.map(r=>r.pid)).size} participante(s) · ${g.length} pergunta(s)`,stats(g),`data-sec="${sk}" data-vg="${v}"`,vis,'crf')}
     if(!any) h+=`<div class="card"><div class="empty">Nenhuma linha corresponde aos filtros.</div></div>`;
     h+=`<p class="fn">${SEC[sk].s}.</p>`;}
+  if(!F.sec||F.sec==='hist')h+=histSection();
   const keepFocus=document.activeElement&&document.activeElement.id==='f-q';
   $('#view').innerHTML=h;
   if(keepFocus){const e=$('#f-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)}
@@ -265,6 +270,16 @@ function renderReport(){
   $('#f-st').onchange=e=>{F.st=e.target.value;renderReport()};
   $('#f-hide').onchange=e=>{F.hide=e.target.checked;renderReport()};
 }
+function histSection(){const mt=r=>(!F.vg||r.vg===F.vg)&&(!F.pid||r.pid===F.pid)&&(!F.q||(r.pid+r.form+r.q+r.vr+r.by+r.visit).toLowerCase().includes(F.q.toLowerCase()));
+  const rs=HIST.filter(mt).sort((a,b)=>vo(a.vg)-vo(b.vg)||a.pid.localeCompare(b.pid)),Hm=HIST.filter(isDone).length;
+  let h=`<div class="sec-hdr" id="hist-sec"><span class="sec-num">OK</span><span class="sec-ttl">Concluídas desde ${PREV_DATE.slice(8)} Dez</span>
+    <span class="sec-sub">${HIST.length} CRFs saíram da lista · ${Hm} marcadas pela equipa · ${HIST.length-Hm} sem marcação</span></div>`;
+  if(!rs.length)return h+`<div class="card"><div class="empty">Nenhuma linha corresponde aos filtros.</div></div>`;
+  const who={};HIST.filter(isDone).forEach(r=>{const w=WHO[r.id]||'—';who[w]=(who[w]||0)+1});
+  return h+`<div class="card"><div class="sub-hdr"><span>${rs.length} concluída(s)</span><span class="mini">${Object.entries(who).sort((a,b)=>b[1]-a[1]).map(([w,n])=>`<span class="chip">${esc(w)} · ${n}</span>`).join('')}</span></div>
+   <div class="tbl-wrap"><table><thead><tr><th>Estado</th><th>PID</th><th>Visita</th><th>Formulário</th><th>Pergunta</th><th>Variável</th><th>Marcado por</th><th>Data</th></tr></thead><tbody>
+   ${rs.map(r=>`<tr class="done"><td><span class="done-btn on" style="cursor:default">✓ Concluída</span></td><td class="mono">${r.pid}</td><td>${esc(r.visit)}</td><td>${esc(r.form)}</td><td>${esc(r.q)}</td><td class="mono">${esc(r.vr)}</td><td>${isDone(r)?esc(WHO[r.id]||'—'):'<span class="muted">saiu da lista</span>'}</td><td class="mono">${isDone(r)?esc(DONE[r.id]):'—'}</td></tr>`).join('')}
+   </tbody></table></div></div><p class="fn">Estas pendências constavam do relatório de ${PREV_DATE} e já não aparecem no de ${EXPORT_DATE}: foram corrigidas. O trabalho conta na completude acumulada.</p>`}
 function setRows(rs,val){const d=today(),me=SYNC_URL?whoName():'';
   rs.forEach(r=>{if(val){DONE[r.id]=d;WHO[r.id]=me}else{delete DONE[r.id];delete WHO[r.id]}
     if(SYNC_URL)outbox.push({id:r.id,done:val,data:d})});save();route();flush()}
@@ -272,20 +287,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='row'){const r=ROWS.find(x=>x.id===b.dataset.id);setRows([r],!isDone(r))}
   if(a==='form'){const rs=ROWS.filter(r=>r.fk===b.dataset.fk);setRows(rs,!rs.every(isDone))}
   if(a==='grp'){const rs=b.dataset.team?ROWS.filter(r=>r.sec==='qry'&&r.by===b.dataset.team&&filt(r)):ROWS.filter(r=>r.sec===b.dataset.sec&&r.vg===b.dataset.vg&&filt(r));setRows(rs,!rs.every(isDone))}
-  if(a==='scope'){CS.scope=b.dataset.v;renderCharts()}});
+  if(a==='scope'){CS.scope=b.dataset.v;renderCharts()}
+  if(a==='showhist'){F.sec='hist';if(location.hash.startsWith('#/graficos'))location.hash='#/relatorio';else renderReport();window.scrollTo(0,0)}});
 function resetAll(){if(confirm(SYNC_URL?'ATENÇÃO: repor todas as pendências como não feitas PARA TODA A EQUIPA?':'Repor todas as pendências como não feitas?')){
   if(SYNC_URL)Object.keys(DONE).forEach(id=>outbox.push({id,done:false}));DONE={};WHO={};save();route();flush();toast('Estado reposto')}}
 
 /* ---------- EXPORT ---------- */
-function expRows(){const sc=$('#exp-scope').value;return ROWS.filter(r=>sc==='all'||(sc==='done'?isDone(r):!isDone(r)))}
+function expRows(){const sc=$('#exp-scope').value;return [...ROWS.filter(r=>sc==='all'||(sc==='done'?isDone(r):!isDone(r))),...(sc==='pend'?[]:HIST)]}
 const HDR=['Secção','PID','Visita','Formulário / CRF','Preenchido por / Equipa','Pergunta / Query','Variável','Em falta no form / Dias em aberto','Estado','Data de conclusão','Marcado por','Já na lista de 03 Dez','Levantada por','Última resposta'];
-const line=r=>[SEC[r.sec].n,r.pid,r.visit,r.form,r.by,r.q,r.vr,r.sec==='qry'?r.days:r.tot,isDone(r)?'Feito':'Pendente',DONE[r.id]||'',WHO[r.id]||'',r.sec==='qry'?'':(r.prev?'Sim':'Não'),r.raised,r.reply];
+const line=r=>[SEC[r.sec].n,r.pid,r.visit,r.form,r.by,r.q,r.vr,r.sec==='qry'?r.days:r.tot,r.hist?'Concluída (saiu da lista)':isDone(r)?'Feito':'Pendente',DONE[r.id]||'',WHO[r.id]||'',r.sec==='qry'?'':(r.prev?'Sim':'Não'),r.raised,r.reply];
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function exportCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   const t=[HDR,...expRows().map(line)].map(r=>r.map(q).join(',')).join('\r\n');
   dl(new Blob(['﻿'+t],{type:'text/csv;charset=utf-8'}),'SMILE-TB_CRF_completude_'+today()+'.csv');toast('CSV descarregado')}
 function summaryRows(){const o=[['Resumo','Total','Feitas','Pendentes','% concluído']];
   ['inc','blank','qry'].forEach(k=>{const s=stats(ROWS.filter(r=>r.sec===k));o.push([SEC[k].n,s.t,s.d,s.p,s.pc/100])});
+  o.push(['Concluídas desde 03 Dez (saíram da lista)',HIST.length,HIST.length,0,1]);
   o.push([]);o.push(['Visita','Total','Feitas','Pendentes','% concluído']);
   vgs.forEach(v=>{const s=stats(ROWS.filter(r=>r.vg===v));o.push([v,s.t,s.d,s.p,s.pc/100])});return o}
 function exportXLSX(){if(typeof XLSX==='undefined'){toast('Biblioteca Excel indisponível offline — a exportar CSV');return exportCSV()}
@@ -329,7 +346,8 @@ function renderCharts(){
   const CR=R.filter(isCRF),QR=R.filter(r=>r.sec==='qry'),s=stats(R);
   let h=topStrip().split('<div class="progress">')[0];
   h+=`<div class="toolbar"><span class="seg" role="group" aria-label="Âmbito">${[['all','Tudo'],['crf','CRFs'],['qry','Queries']].map(([v,l])=>`<button class="${sc===v?'on':''}" data-act="scope" data-v="${v}">${l}</button>`).join('')}</span></div>`;
-  const rings=[ring(s.pc,s.d,s.t,'Geral',150),...['inc','blank','qry'].map(k=>{const q=R.filter(r=>r.sec===k);if(!q.length||sc!=='all'&&q.length===R.length&&false)return'';const t=stats(q);return ring(t.pc,t.d,t.t,SEC[k].n)})];
+  const Ha=sc==='qry'?0:HIST.length,Ag={t:s.t+Ha,d:s.d+Ha,pc:pct(s.d+Ha,s.t+Ha)};
+  const rings=[ring(Ag.pc,Ag.d,Ag.t,Ha?'Geral (acumulada)':'Geral',150),...['inc','blank','qry'].map(k=>{const q=R.filter(r=>r.sec===k);if(!q.length||sc!=='all'&&q.length===R.length&&false)return'';const t=stats(q);return ring(t.pc,t.d,t.t,SEC[k].n)})];
   h+=`<div class="grid2"><div class="panel"><h3>Completude das pendências</h3><div class="desc">Proporção de pendências marcadas como feitas</div><div class="rings">${rings.join('')}</div></div>`;
   if(CR.length){const fc=fieldCompleteness();
     h+=`<div class="panel"><h3>Completude dos campos por visita</h3><div class="desc">% de campos respondidos nos formulários afetados — verde = situação do export; verde escuro = ganho ao marcar pendências como feitas</div>
